@@ -50,6 +50,8 @@ The `config` job checks the contract first and fails with a clear message when s
 | Docker | `latest`/untagged base images (hadolint), misconfigurations (trivy config), HIGH/CRITICAL fixable image vulnerabilities, build failure | Other hadolint warnings |
 | npm (not a web app) | `npm audit` high+ | |
 
+Secret scanning uses `config/gitleaks.toml`: gitleaks' default rules, plus an allow-list for values that are public by design (Supabase `sb_publishable_` keys). For a one-off false positive in an app, add its fingerprint to that repository's `.gitleaksignore`. Python tests run only when real pytest files exist (`test_*.py`, `*_test.py`, `conftest.py`); if pytest collects nothing, the step passes with a notice.
+
 ### Bringing code into GitHub
 
 Only organisation owners create repositories. Full steps: Platform Administration Runbook, Section 4.

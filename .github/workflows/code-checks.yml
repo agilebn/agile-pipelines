@@ -94,6 +94,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.PIPELINES_REPO }}
+          ref: ${{ inputs.pipelines-ref }}
+          path: .ndpx-pipelines
+          persist-credentials: false
       - name: Install gitleaks (checksum verified)
         run: |
           set -euo pipefail
@@ -108,15 +114,15 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: ./gitleaks git --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+        run: ./gitleaks git --config .ndpx-pipelines/config/gitleaks.toml --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}" .
       - name: Scan all files
-        run: ./gitleaks dir --redact --verbose .
+        run: ./gitleaks dir --config .ndpx-pipelines/config/gitleaks.toml --redact --verbose .
       - name: Scan full history (first pull request of an existing repository)
         if: github.event_name == 'pull_request' && github.head_ref == 'ndpx/add-pipeline'
         # Report only: old commits cannot be fixed by editing files. Real credentials found here must be changed.
         continue-on-error: true
         run: |
-          if ./gitleaks git --redact --verbose --report-path history.json .; then
+          if ./gitleaks git --config .ndpx-pipelines/config/gitleaks.toml --redact --verbose --report-path history.json .; then
             echo "### Full history secret scan: nothing found" >> "$GITHUB_STEP_SUMMARY"
           else
             n="$(python3 -c 'import json;print(len(json.load(open("history.json"))))')"
@@ -260,7 +266,9 @@ jobs:
           if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt;
           elif [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install pytest
-          pytest -q
+          set +e; pytest -q; code=$?; set -e
+          if [ "$code" = 5 ]; then echo "::notice::pytest found no tests to run."; exit 0; fi
+          exit "$code"
 
   sql:
     name: "SQL: lint and risk report"
