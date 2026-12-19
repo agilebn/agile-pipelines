@@ -1,0 +1,15 @@
+# Central gitleaks config for ndpx code checks (C06).
+# Starts from gitleaks' own rules and allows only values that are public by design.
+# A real one-off false positive in an app: add its fingerprint to that repo's .gitleaksignore instead.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable keys: public by design, shipped to every browser (secret keys are sb_secret_ and stay blocked)"
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]{20,}$''']
+
+[[allowlists]]
+description = "The pipeline's own checkout"
+paths = ['''^\.ndpx-pipelines/''']

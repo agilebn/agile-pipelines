@@ -46,8 +46,8 @@ def detect(files: list[str], cfg: dict) -> dict[str, str]:
     dockerfiles = [f for f in files if DOCKERFILE_RE.search(f)]
     compose = [f for f in files if COMPOSE_RE.search(f)]
     npm = "package.json" in files
-    has_tests = any(re.match(r"(.*/)?tests?/", f) and f.endswith(".py") for f in files) or any(
-        re.search(r"(^|/)test_[\w]+\.py$|_test\.py$", f) for f in files)
+    # Real pytest files only: a helper script that happens to sit in tests/ is not a test suite.
+    has_tests = any(re.search(r"(^|/)(test_[\w]+|[\w]+_test|conftest)\.py$", f) for f in files)
 
     has_supabase = any(f.startswith("supabase/migrations/") for f in files)
     default_dialect = "postgres" if has_supabase else "ansi"

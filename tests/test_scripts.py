@@ -320,6 +320,33 @@ def test_detect_mixed_repo():
     assert out["has_npm"] == "false"
 
 
+def test_detect_helper_in_tests_is_not_a_test_suite():
+    # PrintHub: a local helper script in tests/ made pytest run, collect nothing and fail (exit 5)
+    out = detect_stack.detect(["tests/local/read_excel.py", "tests/db/a.test.mjs", "index.html"], {})
+    assert out["has_python"] == "true" and out["has_python_tests"] == "false"
+
+
+@pytest.mark.parametrize("f", ["tests/test_a.py", "src/a_test.py", "tests/conftest.py", "test_root.py"])
+def test_detect_real_python_tests(f):
+    assert detect_stack.detect([f], {})["has_python_tests"] == "true"
+
+
+def test_gitleaks_config_allows_only_publishable_keys():
+    import re
+    import tomllib
+
+    path = os.path.join(os.path.dirname(__file__), "..", "config", "gitleaks.toml")
+    with open(path, "rb") as fh:
+        cfg = tomllib.load(fh)
+    assert cfg["extend"]["useDefault"] is True
+    regexes = [re.compile(r) for a in cfg["allowlists"] for r in a.get("regexes", [])]
+    allowed = lambda s: any(r.search(s) for r in regexes)  # noqa: E731
+    body = "Ab3" * 10  # made-up key body, built at run time so no key-shaped literal sits in Git
+    assert allowed("sb_" + "publishable_" + body)
+    for secret in ("sb_" + "secret_" + body, "re_" + body, "x sb_" + "publishable_" + body + " y"):
+        assert not allowed(secret)
+
+
 def test_detect_sql_only_defaults():
     out = detect_stack.detect(["001_setup.sql", "README.md"], {})
     assert out["has_python"] == "false" and out["has_docker"] == "false"
